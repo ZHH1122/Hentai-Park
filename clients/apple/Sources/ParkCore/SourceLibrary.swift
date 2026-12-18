@@ -595,7 +595,7 @@ extension ProgressSession {
       let readable =
         (media == "novel" && capabilities["textChapter"] as? Bool == true)
         || (media == "comic" && capabilities["chapter"] as? Bool == true)
-        || (media == "video" && domain != "live"
+        || (media == "video"
           && (capabilities["videos"] as? Bool == true || capabilities["webVideo"] as? Bool == true))
       var chapters: [OfflineChapter] = []
       if readable {
@@ -1115,8 +1115,13 @@ extension ProgressSession {
   ) async throws -> SiteWork {
     let seed: Data?
     if let preview {
-      guard preview.id == id, preview.listingSource == site else { throw SiteReadError.malformed }
-      seed = preview.listingData
+      guard preview.id == id else { throw SiteReadError.malformed }
+      if let source = preview.listingSource {
+        guard source == site else { throw SiteReadError.malformed }
+        seed = preview.listingData
+      } else {
+        seed = try await run { store, _ in try store.storedWork(source: site, work: id).map { Data($0.utf8) } }
+      }
     } else {
       seed = try await run { store, _ in try store.storedWork(source: site, work: id).map { Data($0.utf8) } }
     }
